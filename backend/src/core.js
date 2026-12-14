@@ -1,27 +1,12 @@
-import 'dotenv/config';
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { mkdir, unlink, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import multer from 'multer';
 import { SignJWT, jwtVerify } from 'jose';
-import { PrismaMariaDb } from '@prisma/adapter-mariadb';
-import { PrismaClient } from './generated/client.ts';
-import { validatedDatabaseUrl } from './database-url.js';
+import { prisma } from './config/prisma.js';
 
-const dbUrl = validatedDatabaseUrl(process.env.DATABASE_URL);
-export const prisma = new PrismaClient({
-  adapter: new PrismaMariaDb({
-    host: dbUrl.hostname,
-    port: Number(dbUrl.port || 3306),
-    user: decodeURIComponent(dbUrl.username),
-    password: decodeURIComponent(dbUrl.password),
-    database: dbUrl.pathname.slice(1),
-    timezone: 'Z',
-    connectionLimit: 8,
-    ...(dbUrl.searchParams.get('sslaccept') === 'strict' ? { ssl: true } : {}),
-  }),
-});
+export { prisma };
 
 export const appOrigin = new URL(process.env.APP_ORIGIN || 'http://localhost:5173').origin;
 export const uploadsPath = fileURLToPath(new URL('../uploads/', import.meta.url));

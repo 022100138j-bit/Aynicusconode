@@ -1,6 +1,6 @@
 # Ayni Cusco React
 
-Ayni Cusco permite encontrar servicios para eventos y contactar a sus empresas proveedoras. Inicio muestra los servicios destacados y la sección Servicios ofrece el catálogo completo. La identidad visual y el panel de administración forman parte de la versión React. React consume la API de Express. Prisma ORM 7 y el adaptador MariaDB conectan la API con la base de datos relacional.
+Ayni Cusco permite encontrar servicios para eventos y contactar a sus empresas proveedoras. Inicio reúne a las empresas del directorio y la sección Servicios ofrece el catálogo empresarial. La identidad visual y el panel de administración forman parte de la versión React. React consume la API de Express. Prisma ORM 7 y el adaptador MariaDB conectan la API con la base de datos relacional.
 
 ## Abrir la copia preparada
 
@@ -107,11 +107,11 @@ Copia las imágenes de `uploads` anteriores a `backend\uploads` para que las pub
 | Rol | Acceso |
 | --- | --- |
 | Visitante | Consulta servicios, empresas y micrositios públicos. |
-| CLIENT · Usuario | Añade favoritos, gestiona su perfil, envía reportes y puede solicitar permiso de proveedor desde Mi cuenta. |
+| CLIENT · Usuario | Añade favoritos, gestiona su perfil y puede solicitar permiso de proveedor desde Mi cuenta. |
 | PROVIDER · Organizador | Gestiona sus propias empresas, servicios, imágenes y datos de contacto. |
 | ADMIN · Administrador | Revisa solicitudes de proveedor, administra cuentas y categorías de servicios, y modera empresas y servicios. |
 
-Desde **Mi panel → Empresas**, un proveedor crea la empresa, añade su logo, portada, descripción y contacto, y administra su catálogo. Cuando la empresa está publicada, sus servicios publicados aparecen en **Inicio → Servicios** y su página se abre en `/micrositios/<slug>`. El micrositio público muestra su galería y únicamente los servicios publicados de categorías activas. Suspender la empresa o al propietario retira el micrositio de la vista pública.
+Desde **Mi panel → Empresas**, un proveedor crea la empresa, añade su logo, portada, descripción y contacto, y administra su catálogo. Cuando la empresa está publicada, sus servicios publicados aparecen en **Servicios** y su página se abre en `/micrositios/<slug>`. El micrositio público muestra su galería y únicamente los servicios publicados de categorías activas. Suspender la empresa o al propietario retira el micrositio de la vista pública.
 
 ## Solicitudes de proveedor y catálogo general
 
@@ -121,7 +121,7 @@ Desde **Mi panel → Empresas**, un proveedor crea la empresa, añade su logo, p
 4. En **Mi cuenta**, la persona puede consultar su estado y actualizarlo. Si se rechaza, puede volver a solicitar de inmediato. Cada decisión queda en el historial y cada usuario puede tener como máximo una solicitud pendiente.
 5. Con permiso de proveedor, la persona puede entrar en **Mi panel → Empresas**, publicar su empresa y añadir servicios. Los proveedores que ya estaban registrados conservan su rol y sus empresas.
 
-**Inicio → Servicios** consulta el catálogo de empresas publicadas con categoría activa y proveedor habilitado. La búsqueda incluye nombre de la empresa, título, descripción y categoría. El distrito corresponde a la ubicación que la empresa registró. La ficha se abre en `/micrositios/<empresa>/servicios/<servicio>` y muestra la galería y el contacto por WhatsApp. Cada tarjeta del micrositio muestra una sola portada. La galería de la empresa sigue disponible en su página.
+**Servicios** consulta los servicios publicados de empresas publicadas con categoría activa y proveedor habilitado. La búsqueda incluye nombre de la empresa, título, descripción y categoría. El distrito corresponde a la ubicación que la empresa registró. La ficha se abre en `/micrositios/<empresa>/servicios/<servicio>` y muestra la galería y el contacto por WhatsApp. Cada tarjeta del micrositio muestra una sola portada. La galería de la empresa sigue disponible en su página.
 
 El corazón **Me gusta** marca y desmarca el servicio empresarial para la cuenta que inició sesión. El inicio de sesión conserva el enlace de regreso. La tercera migración añade `service_favorites` y guarda como máximo una marca por usuario y servicio. Los favoritos históricos se conservan en la cuenta y se identifican como históricos cuando corresponda.
 
@@ -138,12 +138,16 @@ Reinicia la API después de aplicar la actualización. La suite de integración 
 
 ## API e integraciones
 
+- [Arquitectura y modelo entidad–relación](docs/arquitectura.md). Incluye los requerimientos, las reglas del negocio y la matriz REST de los recursos principales.
+- [Contrato OpenAPI 3.1](docs/openapi.json). Se puede importar en Postman o abrir con un visor OpenAPI compatible.
+- [Colección Postman](docs/ayni-cusco.postman_collection.json). Incluye un recorrido comprobado con Newman para crear, leer, editar y eliminar empresas y servicios.
+
 - Las rutas `/api/auth` y `/api/me` cubren cuentas, perfil y favoritos. Las solicitudes usan `/api/me/provider-request` y `/api/admin/provider-requests`. La API firma y verifica JWT de 12 horas con sesiones revocables. El navegador usa una cookie HttpOnly. Un cliente REST puede solicitar el token con `POST /api/auth/login?bearer=1` y enviarlo en `Authorization: Bearer <token>`.
-- `/api/publications`, `/api/categories` y `/api/occasions` sustentan el sitio anterior. `/api/admin` requiere una cuenta administradora.
+- `/api/publications` y `/api/categories` sirven el catálogo actual. `/api/occasions` mantiene el catálogo de ocasiones legadas. `/api/admin` requiere una cuenta administradora.
 - `/api/companies` y `/api/services` incluyen consulta pública y gestión según el rol. `/api/microsites/:empresa/services/:servicio` valida la relación de la ficha pública. `/api/me/service-favorites` guarda Me gusta para la sesión actual. Usa `?view=public` para forzar el directorio público en una sesión de gestión. `/api/microsites/:slug` devuelve los datos públicos de una empresa.
 - Configura `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` y `GOOGLE_REDIRECT_URI` para Google OAuth. Registra exactamente `http://localhost:5173/api/auth/google/callback` en el cliente local de Google si usas el origen predeterminado.
 - Configura `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD` y `SMTP_FROM` para el correo de recuperación. La aplicación muestra el estado de disponibilidad mientras falte configurar una integración.
-- El clima usa Open-Meteo para Cusco. El mapa del editor usa OpenStreetMap y Nominatim. Las indicaciones, WhatsApp y entradas abren sus destinos externos.
+- El clima usa Open-Meteo para Cusco. La ubicación del micrositio abre Google Maps y el contacto abre WhatsApp.
 
 ## Pruebas
 
@@ -159,7 +163,9 @@ Remove-Item Env:DATABASE_URL
 Remove-Item Env:TEST_DATABASE_URL
 ```
 
-La suite arranca la API localmente, utiliza archivos e identidades de prueba, reinicia el servidor y comprueba la persistencia. Cubre sesiones, permisos, propiedad, estados, relaciones, publicación, favoritos y reportes. Para probar OAuth y correo de extremo a extremo, usa credenciales de prueba en la instalación y verifica el inicio de sesión con Google, la publicación de un comentario y la recepción y uso del enlace de recuperación.
+La API usa Nodemon con `npm.cmd run dev:api`. Configura `APP_ORIGIN` con el origen del frontend para admitir solicitudes de ese origen.
+
+La suite arranca la API localmente, utiliza archivos e identidades de prueba, reinicia el servidor y comprueba la persistencia. Cubre sesiones, permisos, propiedad, estados, relaciones, publicación y favoritos. Para probar OAuth y correo de extremo a extremo, usa credenciales de prueba en la instalación y verifica el inicio de sesión con Google y la recepción y uso del enlace de recuperación.
 
 ## Comparación visual
 

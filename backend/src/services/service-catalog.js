@@ -1,5 +1,5 @@
-import { HttpError, bigint, integer, mediaUrl, ok, prisma } from '../core.js';
-import { text } from './legacy-input.js';
+import { HttpError, bigint, integer, mediaUrl, prisma } from '../core.js';
+import { text } from '../validators/legacy-input.js';
 
 export const publicCompany = { state: 'PUBLISHED', owner: { state: 'active', role: { code: 'PROVIDER' } } };
 export const publicCategory = { active: true, kind: 'service' };
@@ -38,10 +38,10 @@ export function companyServiceView(service, { withGallery = false, saved = false
   };
 }
 
-export async function listPublicServices(req, res, size, requestedPage) {
-  const q = text(req.query.q, 'Búsqueda', 120);
-  const category = req.query.category_id || req.query.cat;
-  const district = text(req.query.district, 'Distrito de la empresa', 120);
+export async function listPublicServices(query, size, requestedPage) {
+  const q = text(query.q, 'Búsqueda', 120);
+  const category = query.category_id || query.cat;
+  const district = text(query.district, 'Distrito de la empresa', 120);
   const where = {
     ...publicService,
     ...(category && { category_id: integer(category, 'Categoría') }),
@@ -51,7 +51,7 @@ export async function listPublicServices(req, res, size, requestedPage) {
       { company: { name: { contains: q } } }, { category: { name: { contains: q } } },
     ] }),
   };
-  const results = await prisma.$transaction(async (db) => {
+  return prisma.$transaction(async (db) => {
     const [total, districts] = await Promise.all([
       db.service.count({ where }),
       db.company.groupBy({
@@ -70,7 +70,6 @@ export async function listPublicServices(req, res, size, requestedPage) {
       meta: { page, pages, total, districts: districts.map(({ district }) => district) },
     };
   }, { isolationLevel: 'RepeatableRead' });
-  res.json(results);
 }
 
 export function validPublicSlug(value) {
@@ -101,26 +100,35 @@ export async function savedServiceIds(user, ids) {
   return new Set(rows.map(({ service_id }) => service_id));
 }
 
-export async function publicCompanyService(req, res) {
-  const service = await findCompanyService(req.params, serviceDetails);
+export async function getPublicService(params, user) {
+  const service = await findCompanyService(params, serviceDetails);
   const [related, saved] = await Promise.all([
     prisma.service.findMany({
       where: { ...publicService, company_id: service.company_id, id: { not: service.id } },
       include: servicePreview, orderBy: newest, take: 3,
     }),
-    savedServiceIds(req.user, [service.id]),
+    savedServiceIds(user, [service.id]),
   ]);
-  ok(res, {
+  return {
     ...companyServiceView(service, { withGallery: true, saved: saved.has(service.id) }),
     related: related.map((item) => companyServiceView(item)),
-  });
+  };
 }
 
-export async function companyServiceContact(req, res) {
-  const service = await findCompanyService(req.params, { company: { select: { whatsapp: true } } });
+export async function getServiceWhatsApp(params) {
+  const service = await findCompanyService(params, { company: { select: { whatsapp: true } } });
   let phone = (service.company.whatsapp || '').replace(/\D/g, '');
   if (phone.length === 9) phone = '51' + phone;
   if (!/^[1-9]\d{7,14}$/.test(phone)) throw new HttpError(404, 'Esta empresa todavía no tiene un WhatsApp de contacto.');
   const message = 'Hola, me interesa el servicio «' + service.title + '» publicado en Ayni Cusco. ¿Pueden enviarme más información?';
-  res.set('Referrer-Policy', 'no-referrer').redirect(302, 'https://wa.me/' + phone + '?text=' + encodeURIComponent(message));
+  return 'https://wa.me/' + phone + '?text=' + encodeURIComponent(message);
+}
+
+export async function getPublicProvider(id) {
+  const owner = await prisma.user.findFirst({
+    where: { id, state: 'active', role: { code: { in: ['ADMIN', 'PROVIDER'] } } },
+    select: { id: true, name: true, public_name: true, bio: true, district: true, avatar: true },
+  });
+  if (!owner) throw new HttpError(404, 'Este perfil no está disponible.');
+  return { ...owner, avatar: mediaUrl(owner.avatar) };
 }

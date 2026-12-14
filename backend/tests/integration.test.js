@@ -108,6 +108,21 @@ try {
   await test('API y persistencia de Ayni Cusco con MariaDB real', async (t) => {
     const port = await availablePort();
     api = await startApi(port);
+
+    const preflight = (origin) => fetch(api.origin + '/api/companies', {
+      method: 'OPTIONS',
+      headers: {
+        Origin: origin,
+        'Access-Control-Request-Method': 'POST',
+        'Access-Control-Request-Headers': 'authorization, content-type',
+      },
+    });
+    const allowed = await preflight(api.origin);
+    assert.equal(allowed.status, 204);
+    assert.equal(allowed.headers.get('Access-Control-Allow-Origin'), api.origin);
+    assert.equal(allowed.headers.get('Access-Control-Allow-Credentials'), 'true');
+    const denied = await preflight('https://origin.example.invalid');
+    assert.equal(denied.headers.get('Access-Control-Allow-Origin'), null);
     const visitor = client(api.origin);
     const eventCategory = await prisma.category.findFirst({ where: { kind: 'event' } });
     await visitor('/categories?kind=event', { status: 404 });
