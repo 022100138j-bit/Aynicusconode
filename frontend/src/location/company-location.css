@@ -1,0 +1,66 @@
+.company-map,
+.company-location-field {
+  min-width: 0;
+}
+
+.company-map {
+  position: relative;
+}
+
+.company-map-canvas,
+.company-map-placeholder {
+  height: clamp(260px, 45vw, 390px);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+
+.company-map-placeholder {
+  display: grid;
+  place-items: center;
+}
+
+.company-map-status {
+  position: absolute;
+  top: 16px;
+  left: 16px;
+  margin: 0;
+  max-width: calc(100% - 32px);
+  padding: 8px 12px;
+  background: var(--navy);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  pointer-events: none;
+}
+
+.company-map > .btn,
+.company-location .btn {
+  margin-top: 12px;
+}
+
+.company-location-field {
+  margin-block: 18px;
+}
+
+.company-location-field .company-location-actions {
+  margin-top: 0;
+  justify-content: flex-start;
+}
+
+.company-location-picker,
+.company-location-coordinates {
+  margin-top: 12px;
+}
+
+.company-location-coordinates summary {
+  cursor: pointer;
+}
+
+.company-location-coordinates .form-grid {
+  margin-top: 12px;
+}
+
+.company-location {
+  scroll-margin-top: 100px;
+}

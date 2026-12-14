@@ -1,0 +1,34 @@
+{
+  "name": "ayni-cusco-api",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node --watch src/server.js",
+    "start": "node src/server.js",
+    "db:generate": "prisma generate",
+    "db:migrate": "prisma migrate deploy",
+    "db:seed": "node prisma/seed.js",
+    "db:import": "node scripts/import-legacy.js",
+    "admin:create": "node scripts/create-admin.js",
+    "test:integration": "node --test tests/integration.test.js"
+  },
+  "dependencies": {
+    "@prisma/adapter-mariadb": "7.10.1",
+    "@prisma/client": "7.10.1",
+    "bcryptjs": "^3.0.2",
+    "cookie-parser": "^1.4.7",
+    "dotenv": "^17.3.1",
+    "express": "^5.2.1",
+    "express-rate-limit": "^8.3.0",
+    "google-auth-library": "^10.6.2",
+    "helmet": "^8.1.0",
+    "jose": "^6.2.3",
+    "mariadb": "^3.5.0",
+    "multer": "^2.1.1",
+    "nodemailer": "^8.0.3",
+    "zod": "^4.3.6"
+  },
+  "devDependencies": {
+    "prisma": "7.10.1"
+  }
+}

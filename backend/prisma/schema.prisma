@@ -1,0 +1,388 @@
+generator client {
+  provider            = "prisma-client"
+  output              = "../src/generated"
+  moduleFormat        = "esm"
+  importFileExtension = "ts"
+}
+
+datasource db {
+  provider = "mysql"
+}
+
+enum RoleCode {
+  ADMIN
+  PROVIDER
+  CLIENT
+}
+
+enum UserState {
+  active
+  suspended
+}
+
+enum AuthMethod {
+  local
+  google
+}
+
+enum Kind {
+  event
+  service
+}
+
+enum PublicationState {
+  draft
+  published
+  hidden
+}
+
+enum AccessType {
+  free
+  paid
+  registration
+  tbc
+}
+
+enum ReportState {
+  open
+  resolved
+}
+
+enum InteractionKind {
+  ticket
+  whatsapp
+}
+
+enum CompanyState {
+  DRAFT
+  PUBLISHED
+  SUSPENDED
+}
+
+enum ServiceState {
+  DRAFT
+  PUBLISHED
+  HIDDEN
+}
+
+enum ProviderRequestState {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+model Role {
+  id    Int      @id @default(autoincrement()) @db.UnsignedInt
+  code  RoleCode @unique
+  users User[]
+
+  @@map("roles")
+}
+
+model User {
+  id                         BigInt            @id @default(autoincrement()) @db.UnsignedBigInt
+  role_id                    Int               @db.UnsignedInt
+  role                       Role              @relation(fields: [role_id], references: [id], onDelete: Restrict)
+  name                       String            @db.VarChar(150)
+  email                      String            @unique @db.VarChar(190)
+  password_hash              String?           @db.VarChar(255)
+  google_sub                 String?           @unique @db.VarChar(255)
+  avatar                     String?           @db.VarChar(500)
+  phone                      String?           @db.VarChar(25)
+  district                   String            @default("Cusco") @db.VarChar(120)
+  bio                        String?           @db.Text
+  public_name                String?           @db.VarChar(160)
+  whatsapp                   String?           @db.VarChar(25)
+  state                      UserState         @default(active)
+  created_at                 DateTime          @default(now()) @db.DateTime(3)
+  updated_at                 DateTime          @updatedAt @db.DateTime(3)
+  publications               Publication[]
+  favorites                  Favorite[]
+  service_favorites          ServiceFavorite[]
+  comments                   Comment[]
+  reports                    Report[]
+  interactions               Interaction[]
+  resets                     PasswordReset[]
+  sessions                   AuthSession[]
+  companies                  Company[]
+  provider_requests          ProviderRequest[] @relation("ProviderRequestApplicant")
+  reviewed_provider_requests ProviderRequest[] @relation("ProviderRequestReviewer")
+
+  @@map("users")
+}
+
+model Category {
+  id            Int           @id @default(autoincrement()) @db.UnsignedInt
+  kind          Kind
+  name          String        @db.VarChar(100)
+  slug          String        @db.VarChar(120)
+  image         String?       @db.VarChar(500)
+  sort_order    Int           @default(0)
+  active        Boolean       @default(true)
+  subcategories Subcategory[]
+  publications  Publication[]
+  services      Service[]
+
+  @@unique([kind, slug])
+  @@unique([id, kind])
+  @@map("categories")
+}
+
+model Subcategory {
+  id           Int           @id @default(autoincrement()) @db.UnsignedInt
+  category_id  Int           @db.UnsignedInt
+  category     Category      @relation(fields: [category_id], references: [id], onDelete: Restrict)
+  name         String        @db.VarChar(110)
+  slug         String        @db.VarChar(140)
+  sort_order   Int           @default(0)
+  active       Boolean       @default(true)
+  publications Publication[]
+
+  @@unique([category_id, slug])
+  @@unique([id, category_id])
+  @@map("subcategories")
+}
+
+model Publication {
+  id             BigInt                @id @default(autoincrement()) @db.UnsignedBigInt
+  user_id        BigInt                @db.UnsignedBigInt
+  user           User                  @relation(fields: [user_id], references: [id], onDelete: Restrict)
+  kind           Kind
+  category_id    Int                   @db.UnsignedInt
+  category       Category              @relation(fields: [category_id, kind], references: [id, kind], onDelete: Restrict)
+  subcategory_id Int?                  @db.UnsignedInt
+  subcategory    Subcategory?          @relation(fields: [subcategory_id, category_id], references: [id, category_id], onDelete: Restrict)
+  title          String                @db.VarChar(180)
+  description    String                @db.Text
+  image          String?               @db.VarChar(500)
+  state          PublicationState      @default(published)
+  starts_at      DateTime?             @db.DateTime(3)
+  ends_at        DateTime?             @db.DateTime(3)
+  venue          String?               @db.VarChar(200)
+  district       String                @default("Cusco") @db.VarChar(120)
+  address        String?               @db.VarChar(300)
+  lat            Decimal?              @db.Decimal(10, 7)
+  lng            Decimal?              @db.Decimal(10, 7)
+  price_from     Decimal?              @db.Decimal(10, 2)
+  access_type    AccessType            @default(tbc)
+  ticket_url     String?               @db.VarChar(1800)
+  source_url     String?               @db.VarChar(1800)
+  whatsapp       String?               @db.VarChar(25)
+  coverage       String?               @db.VarChar(300)
+  views          Int                   @default(0) @db.UnsignedInt
+  created_at     DateTime              @default(now()) @db.DateTime(3)
+  updated_at     DateTime              @updatedAt @db.DateTime(3)
+  images         PublicationImage[]
+  occasions      PublicationOccasion[]
+  favorites      Favorite[]
+  comments       Comment[]
+  reports        Report[]
+  interactions   Interaction[]
+
+  @@index([kind, state, starts_at])
+  @@index([user_id, state])
+  @@map("publications")
+}
+
+model PublicationImage {
+  id             BigInt      @id @default(autoincrement()) @db.UnsignedBigInt
+  publication_id BigInt      @db.UnsignedBigInt
+  publication    Publication @relation(fields: [publication_id], references: [id], onDelete: Cascade)
+  url            String      @db.VarChar(500)
+  sort_order     Int         @default(0)
+
+  @@map("publication_images")
+}
+
+model Occasion {
+  id           Int                   @id @default(autoincrement()) @db.UnsignedInt
+  name         String                @unique @db.VarChar(100)
+  publications PublicationOccasion[]
+
+  @@map("occasions")
+}
+
+model PublicationOccasion {
+  publication_id BigInt      @db.UnsignedBigInt
+  occasion_id    Int         @db.UnsignedInt
+  publication    Publication @relation(fields: [publication_id], references: [id], onDelete: Cascade)
+  occasion       Occasion    @relation(fields: [occasion_id], references: [id], onDelete: Restrict)
+
+  @@id([publication_id, occasion_id])
+  @@map("publication_occasions")
+}
+
+model Favorite {
+  user_id        BigInt      @db.UnsignedBigInt
+  publication_id BigInt      @db.UnsignedBigInt
+  user           User        @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  publication    Publication @relation(fields: [publication_id], references: [id], onDelete: Cascade)
+  created_at     DateTime    @default(now()) @db.DateTime(3)
+
+  @@id([user_id, publication_id])
+  @@map("favorites")
+}
+
+model Comment {
+  id             BigInt      @id @default(autoincrement()) @db.UnsignedBigInt
+  publication_id BigInt      @db.UnsignedBigInt
+  user_id        BigInt      @db.UnsignedBigInt
+  publication    Publication @relation(fields: [publication_id], references: [id], onDelete: Cascade)
+  user           User        @relation(fields: [user_id], references: [id], onDelete: Restrict)
+  text           String      @db.VarChar(1000)
+  created_at     DateTime    @default(now()) @db.DateTime(3)
+
+  @@index([publication_id, created_at])
+  @@index([user_id, created_at])
+  @@map("comments")
+}
+
+model Report {
+  id             BigInt      @id @default(autoincrement()) @db.UnsignedBigInt
+  publication_id BigInt      @db.UnsignedBigInt
+  user_id        BigInt      @db.UnsignedBigInt
+  publication    Publication @relation(fields: [publication_id], references: [id], onDelete: Cascade)
+  user           User        @relation(fields: [user_id], references: [id], onDelete: Restrict)
+  reason         String      @db.VarChar(1000)
+  state          ReportState @default(open)
+  created_at     DateTime    @default(now()) @db.DateTime(3)
+
+  @@index([publication_id, user_id, state])
+  @@map("reports")
+}
+
+model Interaction {
+  id             BigInt          @id @default(autoincrement()) @db.UnsignedBigInt
+  publication_id BigInt          @db.UnsignedBigInt
+  user_id        BigInt?         @db.UnsignedBigInt
+  publication    Publication     @relation(fields: [publication_id], references: [id], onDelete: Cascade)
+  user           User?           @relation(fields: [user_id], references: [id], onDelete: SetNull)
+  kind           InteractionKind
+  created_at     DateTime        @default(now()) @db.DateTime(3)
+
+  @@index([publication_id, kind, created_at])
+  @@map("interactions")
+}
+
+model PasswordReset {
+  id         BigInt    @id @default(autoincrement()) @db.UnsignedBigInt
+  user_id    BigInt    @db.UnsignedBigInt
+  user       User      @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  token_hash String    @unique @db.Char(64)
+  expires_at DateTime  @db.DateTime(3)
+  used_at    DateTime? @db.DateTime(3)
+  created_at DateTime  @default(now()) @db.DateTime(3)
+
+  @@index([expires_at])
+  @@map("password_resets")
+}
+
+model AuthSession {
+  id         BigInt     @id @default(autoincrement()) @db.UnsignedBigInt
+  token_hash String     @unique @db.Char(64)
+  user_id    BigInt     @db.UnsignedBigInt
+  user       User       @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  method     AuthMethod
+  expires_at DateTime   @db.DateTime(3)
+  created_at DateTime   @default(now()) @db.DateTime(3)
+
+  @@index([expires_at])
+  @@map("auth_sessions")
+}
+
+model Company {
+  id          BigInt         @id @default(autoincrement()) @db.UnsignedBigInt
+  owner_id    BigInt         @db.UnsignedBigInt
+  owner       User           @relation(fields: [owner_id], references: [id], onDelete: Restrict)
+  name        String         @db.VarChar(150)
+  slug        String         @unique @db.VarChar(100)
+  logo        String?        @db.VarChar(500)
+  cover       String?        @db.VarChar(500)
+  description String         @db.Text
+  whatsapp    String?        @db.VarChar(25)
+  district    String         @default("Cusco") @db.VarChar(100)
+  address     String?        @db.VarChar(250)
+  google_maps_url String?    @db.VarChar(2048)
+  latitude    Decimal?       @db.Decimal(10, 7)
+  longitude   Decimal?       @db.Decimal(10, 7)
+  state       CompanyState   @default(DRAFT)
+  created_at  DateTime       @default(now()) @db.DateTime(3)
+  updated_at  DateTime       @updatedAt @db.DateTime(3)
+  images      CompanyImage[]
+  services    Service[]
+
+  @@index([owner_id, state])
+  @@index([state, district])
+  @@map("companies")
+}
+
+model CompanyImage {
+  id         BigInt  @id @default(autoincrement()) @db.UnsignedBigInt
+  company_id BigInt  @db.UnsignedBigInt
+  company    Company @relation(fields: [company_id], references: [id], onDelete: Cascade)
+  url        String  @db.VarChar(500)
+  sort_order Int     @default(0)
+
+  @@map("company_images")
+}
+
+model Service {
+  id          BigInt         @id @default(autoincrement()) @db.UnsignedBigInt
+  company_id  BigInt         @db.UnsignedBigInt
+  company     Company        @relation(fields: [company_id], references: [id], onDelete: Restrict)
+  category_id Int            @db.UnsignedInt
+  category    Category       @relation(fields: [category_id], references: [id], onDelete: Restrict)
+  title       String         @db.VarChar(150)
+  slug        String         @db.VarChar(100)
+  description String         @db.Text
+  price       Decimal?       @db.Decimal(10, 2)
+  state       ServiceState   @default(DRAFT)
+  created_at  DateTime       @default(now()) @db.DateTime(3)
+  updated_at  DateTime       @updatedAt @db.DateTime(3)
+  images      ServiceImage[]
+  favorites   ServiceFavorite[]
+
+  @@unique([company_id, slug])
+  @@index([company_id, state])
+  @@map("services")
+}
+
+model ServiceImage {
+  id         BigInt  @id @default(autoincrement()) @db.UnsignedBigInt
+  service_id BigInt  @db.UnsignedBigInt
+  service    Service @relation(fields: [service_id], references: [id], onDelete: Cascade)
+  url        String  @db.VarChar(500)
+  sort_order Int     @default(0)
+
+  @@map("service_images")
+}
+
+model ServiceFavorite {
+  user_id    BigInt   @db.UnsignedBigInt
+  service_id BigInt   @db.UnsignedBigInt
+  created_at DateTime @default(now()) @db.DateTime(3)
+  user       User     @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  service    Service  @relation(fields: [service_id], references: [id], onDelete: Cascade)
+
+  @@id([user_id, service_id])
+  @@index([service_id])
+  @@map("service_favorites")
+}
+
+model ProviderRequest {
+  id              BigInt               @id @default(autoincrement()) @db.UnsignedBigInt
+  user_id         BigInt               @db.UnsignedBigInt
+  pending_user_id BigInt?              @unique @db.UnsignedBigInt
+  state           ProviderRequestState @default(PENDING)
+  requested_at    DateTime             @default(now()) @db.DateTime(3)
+  decided_at      DateTime?            @db.DateTime(3)
+  decided_by_id   BigInt?              @db.UnsignedBigInt
+  reason          String?              @db.VarChar(500)
+  user            User                 @relation("ProviderRequestApplicant", fields: [user_id], references: [id], onDelete: Cascade)
+  reviewer        User?                @relation("ProviderRequestReviewer", fields: [decided_by_id], references: [id], onDelete: SetNull)
+
+  @@index([user_id, id])
+  @@index([state, id])
+  @@index([decided_by_id])
+  @@map("provider_requests")
+}
